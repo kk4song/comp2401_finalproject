@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "tools.h"
+#include <stdint.h> // including explicitly**
 
 /*
     Your definitions, structures and function declarations go in this file.
@@ -11,8 +12,38 @@
     them, with these names and parameters. Everything else is yours to design.
 */
 
+// represents the 16 byte header in a .bldg file
+struct BuildingHeader {
+    char magic[4]; // "BLDG"
+    uint8_t version; // file format version
+    uint8_t entry_room; // index of the entrance room
+    uint16_t room_count; // num of rooms
+    uint8_t devices[5]; // EMF, radio, temperature, fingerprints, writing
+    uint8_t reserved[3];
+};
+
+// represents one 28-byte room record in a .bldg file
+struct RoomRecord {
+    char name[24]; // room name (null padded)
+    uint32_t connections; // bitmask of connected rooms
+};
+
+// represent a room in our building
+struct Room {
+    char name[25]; // room name (24 characters + null terminator)
+
+    // pointers to rooms connected to this room
+    struct Room* connections[BLDG_MAX_ROOMS];
+    int connection_count;
+};
+
+// represent the entire building
 struct Building {
-    // TODO: your fields
+    struct Room* rooms;
+    int room_count;
+    struct Room* entry_room;
+
+    uint8_t devices[5]; // available devices in the building
 };
 
 int  building_load(struct Building* building, const char* path);
