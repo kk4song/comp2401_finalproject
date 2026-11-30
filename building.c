@@ -115,3 +115,42 @@ int building_load(struct Building* building, const char* path)
 
     return C_OK;
 }
+
+void building_print(const struct Building* building)
+{
+    if (building == NULL) {
+        return;
+    }
+
+    printf("Building: %d rooms, entry: %s\n",
+            building -> room_count, building -> entry_room -> name);
+
+    for (int i = 0; i < building -> room_count; i++) {
+        printf("[%d] %s -> ", i, building -> rooms[i].name);
+
+        for (int j = 0; j < building -> rooms[i].connection_count; j++) {
+            printf("%s", building -> rooms[i].connections[j] -> name);
+
+            if (j < building -> rooms[i].connection_count - 1) {
+                printf(", ");
+            }
+        }
+
+        printf("\n");
+    }
+}
+
+void building_cleanup(struct Building* building)
+{
+    if (building == NULL) {
+        return;
+    }
+
+    // free dynamically allocated room array
+    free(building -> rooms);
+
+    // resent building fields
+    building -> rooms = NULL;
+    building -> room_count = 0;
+    building -> entry_room = NULL;
+}
