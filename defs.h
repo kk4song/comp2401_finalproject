@@ -63,5 +63,6 @@ int  building_load(struct Building* building, const char* path);
 void building_print(const struct Building* building);
 void building_cleanup(struct Building* building);
 int ghost_place(struct Building* building, struct Ghost* ghost);
+int ghost_haunt(struct Building* building, struct Ghost* ghost);
 
 #endif

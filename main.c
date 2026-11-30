@@ -10,7 +10,6 @@ int main(int argc, char* argv[])
     struct Config config;
     if (tools_parse_args(argc, argv, &config) != C_OK) return 1;
 
-    /*NOTE TO SELF: temporarily replace w size check code!!*/
     //printf("Header size: %zu\n", sizeof(struct BuildingHeader));
 
     // load the building
@@ -26,12 +25,39 @@ int main(int argc, char* argv[])
     //print the building
     building_print(&building);
 
-    //clean up allocated memory
+    // create a place the ghost
+    struct Ghost ghost;
+
+    result = ghost_place(&building, &ghost);
+
+    if (result != C_OK) {
+        printf("Failed to place ghost: %s\n", c_strerror(result));
+        building_cleanup(&building);
+        return 1;
+    }
+
+    // display ghost information
+    int room_index = ghost.current_room - building.rooms;
+
+    printf("\nGhost: %s\n", ghost_to_string(ghost.type));
+    printf("Starting room: %s (index %d)\n",
+           ghost.current_room->name, room_index);
+    printf("Turns remaining: %d\n", ghost.turns_remaining);
+    printf("Room has ghost: %s\n",
+           ghost.current_room->has_ghost ? "yes" : "no");
+
+    // close the recording
+    recorder_close(&ghost.rec);
+
+    // clean up alocated memory
     building_cleanup(&building);
-    // print 
+
+    return 0;
+
+    //clean up allocated memory
     // TODO: load the building, then the crew, then place the ghost.
     // TODO: run the drill: sequential, or threaded with --threaded.
     // TODO: print the results.
     // TODO: clean up the building.
-    return 0;
+
 }
