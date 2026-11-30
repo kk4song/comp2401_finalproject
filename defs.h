@@ -32,9 +32,22 @@ struct RoomRecord {
 struct Room {
     char name[25]; // room name (24 characters + null terminator)
 
-    // pointers to rooms connected to this room
+    // rooms connected to this room
     struct Room* connections[BLDG_MAX_ROOMS];
     int connection_count;
+
+    // simulation info
+    bool has_ghost;
+    int hunter_count;
+    EvidenceByte evidence;
+};
+
+// adding struct ghost
+struct Ghost {
+    enum GhostType type;
+    struct Room* current_room;
+    int turns_remaining;
+    struct Recorder rec;
 };
 
 // represent the entire building
@@ -49,5 +62,6 @@ struct Building {
 int  building_load(struct Building* building, const char* path);
 void building_print(const struct Building* building);
 void building_cleanup(struct Building* building);
+int ghost_place(struct Building* building, struct Ghost* ghost);
 
 #endif
