@@ -2,6 +2,8 @@
 
 #include "defs.h"
 
+#include <stdlib.h>
+
 /* A starting point: change this file however you like. */
 int main(int argc, char* argv[])
 {

@@ -66,6 +66,51 @@ int building_load(struct Building* building, const char* path)
     // store the device counts
     memcpy(building -> devices, header.devices, sizeof(building -> devices));
 
+    // temporarily store connection bitmasks
+    uint32_t connection_masks[BLDG_MAX_ROOMS] = {0};
+
+    // read each room record from the file
+    for (int i = 0; i < building -> room_count; i++) {
+        struct RoomRecord record;
+
+        // read one room record
+        if (fread(&record, sizeof(struct RoomRecord), 1, file) != 1) {
+            free(building -> rooms);
+            building -> rooms = NULL;
+            building -> room_count = 0;
+            building -> entry_room = NULL;
+
+            fclose(file);
+            return C_ERR_BAD_INPUT;
+        }
+
+        // copy the room name
+        memcpy(building -> rooms[i].name, record.name, 24);
+
+        // make sure the name is null-terminated
+        building -> rooms[i].name[24] = '\0';
+
+        // save room's connection bitmask
+        connection_masks[i] = record.connections;
+    }
+
+    // connect rooms using their connection bitmasks
+    for (int i = 0; i < building -> room_count; i++) {
+        for (int j = 0; j < building -> room_count; j++) {
+
+            // check whether room i connects to room j
+            if (connection_masks[i] & (1U << j)) {
+
+                // store a pointer to room j
+                int index = building -> rooms[i].connection_count;
+
+                building -> rooms[i].connections[index] = &building -> rooms[j];
+
+                building -> rooms[i].connection_count++;
+            }
+        }
+    }
+
     fclose(file);
 
     return C_OK;
