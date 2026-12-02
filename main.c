@@ -46,12 +46,28 @@ int main(int argc, char* argv[])
     printf("Room has ghost: %s\n",
            ghost.current_room->has_ghost ? "yes" : "no");
 
+
+           // Test ghost haunting
+result = ghost_haunt(&building, &ghost);
+
+if (result != C_OK) {
+    printf("Failed to haunt: %s\n", c_strerror(result));
+    recorder_close(&ghost.rec);
+    building_cleanup(&building);
+    return 1;
+}
+
+printf("Room evidence: %u\n",
+       ghost.current_room->evidence);
+    
+
     // close the recording
     recorder_close(&ghost.rec);
 
     // clean up alocated memory
     building_cleanup(&building);
 
+    
     return 0;
 
     //clean up allocated memory

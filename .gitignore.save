@@ -1,0 +1,11 @@
+# Compiled object files
+*.o
+
+# Executables
+hunt
+test_bldg
+tester
+
+# Generated recording files
+rec-*.bin
+

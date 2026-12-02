@@ -43,3 +43,42 @@ int ghost_place(struct Building* building, struct Ghost* ghost)
 
     return C_OK;
 }
+
+int ghost_haunt(struct Building* building, struct Ghost* ghost)
+{
+    // check args
+    if (building == NULL || ghost == NULL ||
+        building -> rooms == NULL || ghost -> current_room == NULL) {
+            return C_ERR_BAD_ARG;
+        }
+
+    // store the ghost's possible evidence types
+    enum EvidenceType evidence_options[3];
+    int count = 0;
+
+    // check all five evidence types
+    for (int i = 0; i < EVIDENCE_TYPE_COUNT; i++) {
+        enum EvidenceType evidence = evidence_from_index(i);
+
+        // check whether this evidence belongs to the ghost
+        if (ghost->type & evidence) {
+            evidence_options[count] = evidence;
+            count++;
+        }
+    }
+
+    // randomly choose one of the ghost's evidence types
+    int choice = tools_rand_int(0, count);
+    enum EvidenceType evidence = evidence_options[choice];
+
+    // add evidence to the current room
+    ghost->current_room->evidence |= evidence;
+
+    // calculate the room's index
+    int room_index = ghost->current_room - building->rooms;
+
+    // record the haunting
+    record_event(&ghost->rec, REC_HAUNT, room_index, evidence);
+
+    return C_OK;
+}
