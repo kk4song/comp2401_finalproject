@@ -4,6 +4,7 @@
 #include "common.h"
 #include "tools.h"
 #include <stdint.h> // including explicitly**
+#include <pthread.h>
 
 /*
     Your definitions, structures and function declarations go in this file.
@@ -40,6 +41,9 @@ struct Room {
     bool has_ghost;
     int hunter_count;
     EvidenceByte evidence;
+
+    // protects this room's shared sinulation data
+    pthread_mutex_t lock;
 };
 
 // adding struct ghost

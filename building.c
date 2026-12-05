@@ -69,6 +69,26 @@ int building_load(struct Building* building, const char* path)
     // temporarily store connection bitmasks
     uint32_t connection_masks[BLDG_MAX_ROOMS] = {0};
 
+
+    // initialize one mutex for each room
+    for (int i = 0; i < building -> room_count; i++) {
+        if (pthread_mutex_init(&building -> rooms[i].lock, NULL) != 0) {
+
+            // destroy any mutexes that were already initialized
+            for (int j = 0; j< i; j++) {
+                pthread_mutex_destroy(&building -> rooms[j].lock);
+            }
+
+            free(building -> rooms);
+            building -> rooms = NULL;
+            building -> room_count = 0;
+            building -> entry_room = NULL;
+
+            fclose(file);
+            return C_ERR_IO;
+        }
+    }
+
     // read each room record from the file
     for (int i = 0; i < building -> room_count; i++) {
         struct RoomRecord record;
@@ -144,6 +164,11 @@ void building_cleanup(struct Building* building)
 {
     if (building == NULL) {
         return;
+    }
+
+    // destroy each room's mutex
+    for (int i = 0; i < building -> room_count; i++) {
+        pthread_mutex_destroy(&building -> rooms[i].lock);
     }
 
     // free dynamically allocated room array
