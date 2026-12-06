@@ -151,6 +151,7 @@ int building_load(struct Building* building, const char* path)
                 sem_destroy(&building->device_sems[j]);
             }
 
+            
             // destroy the case-board mutex
             pthread_mutex_destroy(&building->board_lock);
 
