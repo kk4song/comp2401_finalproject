@@ -66,6 +66,8 @@ int main(int argc, char* argv[])
     for (int i = 0; i < hunter_count; i++) {
         result = hunter_place(&building, &hunters[i], i);
 
+        hunters[i].fear_limit = config.fear_max;
+
         if (result != C_OK) {
             printf("Failed to place hunter %d: %s\n",
                 i, c_strerror(result));
@@ -127,7 +129,7 @@ int main(int argc, char* argv[])
         for (int i = 0; i < hunter_count; i++) {
 
             if (hunters[i].current_room != NULL) {
-                result = hunter_turn(&building, &hunters[i]);
+                result = hunter_turn(&building, &hunters[i], &ghost);
 
                 if (result != C_OK) {
                     printf("Hunter %d turn failed: %s\n",

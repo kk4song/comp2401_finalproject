@@ -65,6 +65,10 @@ struct Hunter {
     int turns_remaining;
     struct Recorder rec;
 
+    // current fear and max fear before leaving
+    int fear;
+    int fear_limit;
+
     // linked-list stack of rooms visited
     struct TrailNode* trail;
 
@@ -86,7 +90,7 @@ struct Building {
     // evidence reported by hunters to the case board
     EvidenceByte case_board;
 
-    // protects shared case-board evidence
+    // protects shared case-board evidence and evidence inventory
     pthread_mutex_t board_lock;
 };
 
@@ -98,7 +102,8 @@ int ghost_haunt(struct Building* building, struct Ghost* ghost);
 int ghost_move(struct Building*, struct Ghost*);
 int ghost_turn(struct Building* building, struct Ghost* ghost);
 int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id);
-int hunter_turn(struct Building* building, struct Hunter* hunter);
+int hunter_turn(struct Building* building, struct Hunter* hunter,
+                struct Ghost* ghost);
 int room_hunter_leave(struct Room* room, struct Recorder* rec, int room_index);
 int room_hunter_enter(struct Room* room, struct Recorder* rec, int room_index, int followed_trail);
 int room_ghost_leave(struct Room* room, struct Recorder* rec, int room_index);
