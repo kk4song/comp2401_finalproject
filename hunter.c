@@ -1,3 +1,5 @@
+/* hunter.c: Implements hunter placement, movement, evidence collection, and turn behaviour. */
+
 #include "defs.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -79,6 +81,12 @@ static int hunter_return_device(struct Building* building,
 /*
  * Use the held device to search the hunter's current room.
  */
+/**
+ * Searches the hunter's current room for evidence and records any findings.
+ * @param building Building containing the hunter.
+ * @param hunter Hunter performing the search.
+ * @return C_OK on success, or an error code on failure.
+ */
 static int hunter_search(struct Building* building, struct Hunter* hunter)
 {
     if (hunter == NULL || hunter->current_room == NULL ||
@@ -113,6 +121,12 @@ static int hunter_search(struct Building* building, struct Hunter* hunter)
 /*
  * Report discovered evidence to the case board at the van.
  */
+/**
+ * Reports the hunter's collected evidence to the shared case board at the entry room.
+ * @param building Building containing the hunter and shared case board.
+ * @param hunter Hunter reporting their collected evidence.
+ * @return C_OK on success, or an error code on failure.
+ */
 static int hunter_report(struct Building* building,
                          struct Hunter* hunter)
 {
@@ -144,6 +158,13 @@ static int hunter_report(struct Building* building,
     return C_OK;
 }
 
+/**
+ * Initializes a hunter, assigns their starting room and devices, and opens their recording.
+ * @param building Building in which to place the hunter.
+ * @param hunter Hunter structure to initialize.
+ * @param hunter_id Unique identifier assigned to the hunter.
+ * @return C_OK on success, or an error code on failure.
+ */
 int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id)
 {
     if (building == NULL || hunter == NULL ||
@@ -191,6 +212,13 @@ int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id
     return C_OK;
 }
 
+/**
+ * Performs one hunter turn, including movement, evidence collection, and ghost identification.
+ * @param building Building containing the hunter and ghost.
+ * @param hunter Hunter whose turn is being performed.
+ * @param ghost Ghost being investigated.
+ * @return C_OK on success, or an error code on failure.
+ */
 int hunter_turn(struct Building* building, struct Hunter* hunter, struct Ghost* ghost)
 {
     if (building == NULL || hunter == NULL || ghost == NULL ||

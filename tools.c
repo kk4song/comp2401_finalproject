@@ -1,3 +1,4 @@
+/* tools.c: Provides evidence, ghost, configuration, random-number, and recording utilities. */
 #define _POSIX_C_SOURCE 200809L
 #include "tools.h"
 
@@ -22,6 +23,11 @@ static const enum GhostType ghost_list[] = {
 
 /* ---- Evidence and ghosts ---- */
 
+/**
+ * Converts an evidence type into a readable string.
+ * @param evidence Evidence type to convert.
+ * @return String representing the evidence type.
+ */
 const char *evidence_to_string(enum EvidenceType evidence)
 {
     switch (evidence) {
@@ -40,6 +46,11 @@ const char *evidence_to_string(enum EvidenceType evidence)
     }
 }
 
+/**
+ * Converts a ghost type into a readable string.
+ * @param ghost Ghost type to convert.
+ * @return String representing the ghost type.
+ */
 const char *ghost_to_string(enum GhostType ghost)
 {
     switch (ghost) {
@@ -68,6 +79,11 @@ const char *ghost_to_string(enum GhostType ghost)
     }
 }
 
+/**
+ * Converts a hunter exit reason into a readable string.
+ * @param reason Exit reason to convert.
+ * @return String describing the exit reason.
+ */
 const char *exit_reason_to_string(enum ExitReason reason)
 {
     switch (reason) {
@@ -82,6 +98,11 @@ const char *exit_reason_to_string(enum ExitReason reason)
     }
 }
 
+/**
+ * Finds the array index corresponding to an evidence type.
+ * @param evidence Evidence type to look up.
+ * @return Evidence index, or -1 if it is invalid.
+ */
 int evidence_index(enum EvidenceType evidence)
 {
     for (int i = 0; i < EVIDENCE_TYPE_COUNT; i++) {
@@ -91,6 +112,11 @@ int evidence_index(enum EvidenceType evidence)
     return -1;
 }
 
+/**
+ * Converts an evidence array index into an evidence type.
+ * @param index Evidence index to convert.
+ * @return Corresponding evidence type, or EV_NONE if invalid.
+ */
 enum EvidenceType evidence_from_index(int index)
 {
     if (index < 0 || index >= EVIDENCE_TYPE_COUNT)
@@ -98,6 +124,12 @@ enum EvidenceType evidence_from_index(int index)
     return (enum EvidenceType)(1 << index);
 }
 
+/**
+ * Checks whether the evidence bits identify a valid ghost type.
+ * @param bits Combined evidence bits to examine.
+ * @param ghost Receives the identified ghost type when valid; may be NULL.
+ * @return True if the evidence identifies a ghost, otherwise false.
+ */
 bool evidence_identifies_ghost(EvidenceByte bits, enum GhostType *ghost)
 {
     int count = 0;
@@ -111,6 +143,10 @@ bool evidence_identifies_ghost(EvidenceByte bits, enum GhostType *ghost)
     return valid;
 }
 
+/**
+ * Selects a random ghost type.
+ * @return Randomly selected ghost type.
+ */
 enum GhostType ghost_random(void)
 {
     return ghost_list[tools_rand_int(0, GHOST_COUNT)];
@@ -118,6 +154,9 @@ enum GhostType ghost_random(void)
 
 /* ---- Configuration ---- */
 
+/**
+ * Deletes previous ghost and hunter recording files.
+ */
 static void delete_old_recordings(void)
 {
     char path[32];
@@ -129,6 +168,13 @@ static void delete_old_recordings(void)
     }
 }
 
+/**
+ * Parses command-line arguments and initializes simulation configuration.
+ * @param argc Number of command-line arguments.
+ * @param argv Command-line argument strings.
+ * @param config Configuration structure to initialize.
+ * @return C_OK on success, or an error code if required arguments are missing.
+ */
 int tools_parse_args(int argc, char *argv[], struct Config *config)
 {
     config->building = NULL;
@@ -185,6 +231,12 @@ int tools_parse_args(int argc, char *argv[], struct Config *config)
     return C_OK;
 }
 
+/**
+ * Generates a thread-safe random integer in the specified range.
+ * @param lower Inclusive lower bound.
+ * @param upper Exclusive upper bound.
+ * @return Random integer in the range, or lower if the range is invalid.
+ */
 int tools_rand_int(int lower, int upper)
 {
     if (upper <= lower)
@@ -197,6 +249,10 @@ int tools_rand_int(int lower, int upper)
 
 /* ---- Recording ---- */
 
+/**
+ * Returns the current monotonic time in nanoseconds.
+ * @return Current monotonic timestamp in nanoseconds.
+ */
 static uint64_t now_ns(void)
 {
     struct timespec ts;
@@ -204,6 +260,13 @@ static uint64_t now_ns(void)
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
 
+/**
+ * Opens a binary recording file for a ghost or hunter.
+ * @param rec Recorder structure to initialize.
+ * @param kind Type of entity being recorded.
+ * @param entity Entity identifier.
+ * @return C_OK on success, or C_ERR_IO if the file cannot be opened.
+ */
 int recorder_open(struct Recorder *rec, enum EntityKind kind, int entity)
 {
     char path[32];
@@ -219,6 +282,10 @@ int recorder_open(struct Recorder *rec, enum EntityKind kind, int entity)
     return C_OK;
 }
 
+/**
+ * Closes a recorder's file and clears its file pointer.
+ * @param rec Recorder to close.
+ */
 void recorder_close(struct Recorder *rec)
 {
     if (rec->file != NULL)
@@ -226,6 +293,11 @@ void recorder_close(struct Recorder *rec)
     rec->file = NULL;
 }
 
+/**
+ * Writes a record to the entity's recording file if recording is available.
+ * @param rec Recorder receiving the record.
+ * @param record Record to write.
+ */
 static void write_record(struct Recorder *rec, struct Record *record)
 {
     if (rec->file == NULL)
@@ -240,6 +312,10 @@ static void write_record(struct Recorder *rec, struct Record *record)
 }
 
 /* --watch: one line per record. Threaded, lines can print slightly out of order. */
+/**
+ * Prints a human-readable description of an event when watch mode is enabled.
+ * @param record Event record to display.
+ */
 static void watch_record(const struct Record *record)
 {
     static const char *names[] = { "INIT",  "LEAVE",  "ENTER",    "HAUNT",  "READ",
@@ -274,6 +350,13 @@ static void watch_record(const struct Record *record)
     printf("\n");
 }
 
+/**
+ * Creates, displays if requested, and writes an event record.
+ * @param rec Recorder associated with the entity.
+ * @param event Event type being recorded.
+ * @param room Index of the room associated with the event.
+ * @param arg Additional event-specific information.
+ */
 void record_event(struct Recorder *rec, enum RecordEvent event, int room, int arg)
 {
     struct Record record = { atomic_fetch_add(&next_seq, 1),
@@ -290,6 +373,10 @@ void record_event(struct Recorder *rec, enum RecordEvent event, int room, int ar
     write_record(rec, &record);
 }
 
+/**
+ * Records the end of an entity's turn, including its timing information.
+ * @param rec Recorder associated with the entity.
+ */
 void record_end_turn(struct Recorder *rec)
 {
     struct Record record = {

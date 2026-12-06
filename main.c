@@ -1,3 +1,5 @@
+/* main.c: Initializes and runs the ghost-hunting simulation in sequential or threaded mode. */
+
 #include <stdio.h>
 #include "defs.h"
 #include <stdlib.h>
@@ -6,6 +8,11 @@
 #include <string.h>
 
 // thread function for the ghost.
+/**
+ * Runs the ghost's turns in its own thread until the ghost exits.
+ * @param arg Pointer to the Ghost structure.
+ * @return NULL when the ghost thread finishes.
+ */
 void* ghost_thread(void* arg)
 {
     struct Ghost* ghost = (struct Ghost*)arg;
@@ -22,6 +29,11 @@ void* ghost_thread(void* arg)
 }
 
 // thread function for a hunter.
+/**
+ * Runs one hunter's turns in its own thread until the hunter exits.
+ * @param arg Pointer to the Hunter structure.
+ * @return NULL when the hunter thread finishes.
+ */
 void* hunter_thread(void* arg)
 {
     struct Hunter* hunter = (struct Hunter*)arg;
@@ -42,6 +54,12 @@ void* hunter_thread(void* arg)
 }
 
 /* A starting point: change this file however you like. */
+/**
+ * Initializes the simulation and runs it sequentially or with separate threads.
+ * @param argc Number of command-line arguments.
+ * @param argv Command-line argument strings.
+ * @return Exit status of the program.
+ */
 int main(int argc, char* argv[])
 {
     struct Config config;
@@ -269,11 +287,5 @@ int main(int argc, char* argv[])
     building_cleanup(&building);
     
     return result == C_OK ? 0 : 1;
-
-    //clean up allocated memory
-    // TODO: load the building, then the crew, then place the ghost.
-    // TODO: run the drill: sequential, or threaded with --threaded.
-    // TODO: print the results.
-    // TODO: clean up the building.
 
 }

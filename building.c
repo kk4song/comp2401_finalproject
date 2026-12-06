@@ -1,9 +1,17 @@
+/* building.c: Loads, initializes, prints, and cleans up building data and shared resources. */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "defs.h"
 
+/**
+ * Loads a building and its room connections from a binary file.
+ * @param building Building structure to initialize.
+ * @param path Path to the .bldg file.
+ * @return C_OK on success, or an error code on failure.
+ */
 int building_load(struct Building* building, const char* path)
 {
     // check that the args are valid
@@ -196,6 +204,10 @@ int building_load(struct Building* building, const char* path)
     return C_OK;
 }
 
+/**
+ * Prints the names of the building's rooms and their connections.
+ * @param building Building to print.
+ */
 void building_print(const struct Building* building)
 {
     if (building == NULL) {
@@ -220,6 +232,10 @@ void building_print(const struct Building* building)
     }
 }
 
+/**
+ * Frees building memory and destroys its initialized synchronization objects.
+ * @param building Building to clean up.
+ */
 void building_cleanup(struct Building* building)
 {
     if (building == NULL) {

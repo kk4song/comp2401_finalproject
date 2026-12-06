@@ -105,20 +105,47 @@ struct Building {
     sem_t device_sems[EVIDENCE_TYPE_COUNT]; // semaphores for each device type
 };
 
+/* Loads building data from a binary .bldg file. */
 int  building_load(struct Building* building, const char* path);
+
+/* Prints the building's rooms and their connections. */
 void building_print(const struct Building* building);
+
+/* Releases the building's allocated memory and synchronization resources. */
 void building_cleanup(struct Building* building);
+
+/* Places the ghost in its initial room. */
 int ghost_place(struct Building* building, struct Ghost* ghost);
+
+/* Makes the ghost leave evidence in its current room. */
 int ghost_haunt(struct Building* building, struct Ghost* ghost);
+
+/* Moves the ghost to a connected room. */
 int ghost_move(struct Building*, struct Ghost*);
+
+/* Performs one turn of ghost behaviour. */
 int ghost_turn(struct Building* building, struct Ghost* ghost);
+
+/* Initializes a hunter and places them in the building's entry room. */
 int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id);
+
+/* Performs one turn of hunter behaviour. */
 int hunter_turn(struct Building* building, struct Hunter* hunter,
                 struct Ghost* ghost);
+
+/* Removes a hunter from a room and records the departure. */
 int room_hunter_leave(struct Room* room, struct Recorder* rec, int room_index);
+
+/* Adds a hunter to a room and records the arrival. */
 int room_hunter_enter(struct Room* room, struct Recorder* rec, int room_index, int followed_trail);
+
+/* Removes the ghost from a room and records the departure. */
 int room_ghost_leave(struct Room* room, struct Recorder* rec, int room_index);
+
+/* Adds the ghost to a room and records the arrival. */
 int room_ghost_enter(struct Room* room, struct Recorder* rec, int room_index);
+
+/* Removes the ghost from the simulation and records its exit. */
 int room_ghost_exit(struct Room* room, struct Recorder* rec, int room_index);
 
 #endif

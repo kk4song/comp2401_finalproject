@@ -37,8 +37,13 @@ enum GhostType {
 
 enum ExitReason { EXIT_NONE = 0, EXIT_EVIDENCE = 1, EXIT_AFRAID = 2, EXIT_DAWN = 3 };
 
+/* Converts an evidence type into a readable string. */
 const char* evidence_to_string(enum EvidenceType evidence);
+
+/* Converts a ghost type into a readable string. */
 const char* ghost_to_string(enum GhostType ghost);
+
+/* Converts a hunter's exit reason into a readable string. */
 const char* exit_reason_to_string(enum ExitReason reason);
 
 /**

@@ -1,9 +1,17 @@
+/* ghost.c: Implements ghost placement, movement, haunting, and turn behaviour. */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "defs.h"
 
+/**
+ * Initializes the ghost and places it in a valid room in the building.
+ * @param building Building in which to place the ghost.
+ * @param ghost Ghost structure to initialize.
+ * @return C_OK on success, or an error code on failure.
+ */
 int ghost_place(struct Building* building, struct Ghost* ghost)
 {
     // checking args
@@ -46,6 +54,12 @@ int ghost_place(struct Building* building, struct Ghost* ghost)
     return C_OK;
 }
 
+/**
+ * Makes the ghost leave evidence in its current room.
+ * @param building Building containing the ghost.
+ * @param ghost Ghost performing the haunting.
+ * @return C_OK on success, or an error code on failure.
+ */
 int ghost_haunt(struct Building* building, struct Ghost* ghost)
 {
     // check args
@@ -92,6 +106,12 @@ int ghost_haunt(struct Building* building, struct Ghost* ghost)
 * Move the ghost to a randomly selected connected room.
 */
 
+/**
+ * Moves the ghost from its current room to a randomly selected connected room.
+ * @param building Building containing the ghost.
+ * @param ghost Ghost that is moving.
+ * @return C_OK on success, or an error code on failure.
+ */
 int ghost_move(struct Building* building, struct Ghost* ghost)
 {
     if (building == NULL || ghost == NULL ||
@@ -145,6 +165,12 @@ int ghost_move(struct Building* building, struct Ghost* ghost)
     return C_OK;
 }
 
+/**
+ * Performs one ghost turn, including its actions and end-of-turn recording.
+ * @param building Building containing the ghost.
+ * @param ghost Ghost whose turn is being performed.
+ * @return C_OK on success, or an error code on failure.
+ */
 int ghost_turn(struct Building* building, struct Ghost* ghost)
 {
     if (building == NULL || ghost == NULL ||

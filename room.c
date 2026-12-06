@@ -1,9 +1,18 @@
+/* room.c: Implements room entry, exit, and occupancy operations for ghosts and hunters. */
+
 #include "defs.h"
 
 /*
  * Remove the ghost from a room.
  * The room lock ensures checking for hunters and removing
  * the ghost happen together, preventing a race condition.
+ */
+/**
+ * Removes the ghost from a room if no hunters are present.
+ * @param room Room the ghost is leaving.
+ * @param rec Ghost's event recorder.
+ * @param room_index Index of the room in the building.
+ * @return C_OK on success, or an error code if the operation fails.
  */
 int room_ghost_leave(struct Room* room, struct Recorder* rec, int room_index)
 {
@@ -37,6 +46,13 @@ int room_ghost_leave(struct Room* room, struct Recorder* rec, int room_index)
 /*
  * place the ghost in a room and record its arrival.
  */
+/**
+ * Places the ghost in a room and records its arrival.
+ * @param room Room the ghost is entering.
+ * @param rec Ghost's event recorder.
+ * @param room_index Index of the room in the building.
+ * @return C_OK on success, or an error code if the operation fails.
+ */
 int room_ghost_enter(struct Room* room, struct Recorder* rec, int room_index)
 {
     if (room == NULL || rec == NULL)
@@ -61,6 +77,13 @@ int room_ghost_enter(struct Room* room, struct Recorder* rec, int room_index)
 
 /*
  * Permanently remove the ghost from its final room.
+ */
+/**
+ * Permanently removes the ghost from its final room and records its exit.
+ * @param room Room the ghost is exiting.
+ * @param rec Ghost's event recorder.
+ * @param room_index Index of the room in the building.
+ * @return C_OK on success, or an error code if the operation fails.
  */
 int room_ghost_exit(struct Room* room, struct Recorder* rec, int room_index)
 {
@@ -87,6 +110,13 @@ int room_ghost_exit(struct Room* room, struct Recorder* rec, int room_index)
 /*
  * Remove a hunter from its current room.
  */
+/**
+ * Removes a hunter from a room and records the departure.
+ * @param room Room the hunter is leaving.
+ * @param rec Hunter's event recorder.
+ * @param room_index Index of the room in the building.
+ * @return C_OK on success, or an error code if the operation fails.
+ */
 int room_hunter_leave(struct Room* room, struct Recorder* rec, int room_index)
 {
     if (room == NULL || rec == NULL) {
@@ -111,6 +141,14 @@ int room_hunter_leave(struct Room* room, struct Recorder* rec, int room_index)
 
 /*
  * Place a hunter in a new room.
+ */
+/**
+ * Places a hunter in a room and records the arrival.
+ * @param room Room the hunter is entering.
+ * @param rec Hunter's event recorder.
+ * @param room_index Index of the room in the building.
+ * @param followed_trail Indicates whether the hunter followed a ghost trail.
+ * @return C_OK on success, or an error code if the operation fails.
  */
 int room_hunter_enter(struct Room* room, struct Recorder* rec,
                       int room_index, int followed_trail)
