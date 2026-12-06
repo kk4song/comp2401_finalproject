@@ -4,6 +4,8 @@
 
 #include <stdlib.h>
 
+#include <stdint.h>
+
 /* A starting point: change this file however you like. */
 int main(int argc, char* argv[])
 {
@@ -14,6 +16,43 @@ int main(int argc, char* argv[])
 
     // load the building
     struct Building building;
+
+    // open the crew file
+    FILE* crew_file = fopen(config.crew, "r");
+
+    if (crew_file == NULL) {
+        printf("Failed to open crew file.\n");
+        return 1;
+    }
+
+    // find the crew file size
+    fseek(crew_file, 0, SEEK_END);
+    long crew_size = ftell(crew_file);
+    rewind(crew_file);
+
+    //each hunter record is 32 bytes
+    if (crew_size < 0 || crew_size % 32 != 0) {
+        printf("Invalid crew file size.\n");
+        fclose(crew_file);
+        return 1;
+    }
+
+    int hunter_count = (crew_size / 32);
+
+    printf("Number of hunters: %d\n", hunter_count);
+
+    // we only need count for now
+    // close file after reading size
+    fclose(crew_file);
+
+    // allocate memory for all hunters.
+    struct Hunter* hunters = calloc(hunter_count, sizeof(struct Hunter));
+
+    if (hunters == NULL && hunter_count > 0) {
+        printf("Failed to allocate hunters.\n");
+        building_cleanup(&building);
+        return 1;
+    }
 
     int result = building_load(&building, argv[1]);
 
@@ -46,44 +85,23 @@ int main(int argc, char* argv[])
     printf("Room has ghost: %s\n",
            ghost.current_room->has_ghost ? "yes" : "no");
 
+    // run the ghost's turns until it exists
+    while (ghost.current_room != NULL) {
+        result = ghost_turn(&building, &ghost);
 
-           // Test ghost haunting
-result = ghost_haunt(&building, &ghost);
+        if (result != C_OK) {
+            printf("Ghost turn failed: %s\n,", c_strerror(result));
+            recorder_close(&ghost.rec);
+            building_cleanup(&building);
+            return 1;
+        }
+    }
 
-if (result != C_OK) {
-    printf("Failed to haunt: %s\n", c_strerror(result));
-    recorder_close(&ghost.rec);
-    building_cleanup(&building);
-    return 1;
-}
-
-printf("Room evidence: %u\n",
-       ghost.current_room->evidence);
-    
-// Test ghost movement
-struct Room* old_room = ghost.current_room;
-
-printf("\n--- Testing Ghost Movement ---\n");
-printf("Room before moving: %s\n", old_room->name);
-
-result = ghost_move(&building, &ghost);
-
-if (result == C_OK) {
-    printf("Room after moving: %s\n", ghost.current_room->name);
-    printf("Old room has ghost: %s\n",
-           old_room->has_ghost ? "yes" : "no");
-    printf("New room has ghost: %s\n",
-           ghost.current_room->has_ghost ? "yes" : "no");
-} else {
-    printf("Ghost movement failed: %s\n", c_strerror(result));
-}
-
-    // close the recording
+    // close ghost's recording
     recorder_close(&ghost.rec);
 
-    // clean up alocated memory
+    // clean up allocated memory
     building_cleanup(&building);
-
     
     return 0;
 

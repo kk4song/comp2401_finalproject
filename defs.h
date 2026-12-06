@@ -54,6 +54,12 @@ struct Ghost {
     struct Recorder rec;
 };
 
+struct Hunter {
+    struct Room* current_room;
+    int turns_remaining;
+    struct Recorder rec;
+};
+
 // represent the entire building
 struct Building {
     struct Room* rooms;
@@ -70,6 +76,8 @@ int ghost_place(struct Building* building, struct Ghost* ghost);
 int ghost_haunt(struct Building* building, struct Ghost* ghost);
 int ghost_move(struct Building*, struct Ghost*);
 int ghost_turn(struct Building* building, struct Ghost* ghost);
+int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id);
+int hunter_turn(struct Building* building, struct Hunter* hunter);
 int room_ghost_leave(struct Room* room, struct Recorder* rec, int room_index);
 int room_ghost_enter(struct Room* room, struct Recorder* rec, int room_index);
 int room_ghost_exit(struct Room* room, struct Recorder* rec, int room_index);
