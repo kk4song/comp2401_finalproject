@@ -58,3 +58,28 @@ int room_ghost_enter(struct Room* room, struct Recorder* rec, int room_index)
 
     return C_OK;
 }
+
+/*
+ * Permanently remove the ghost from its final room.
+ */
+int room_ghost_exit(struct Room* room, struct Recorder* rec, int room_index)
+{
+    if (room == NULL || rec == NULL)
+        return C_ERR_BAD_ARG;
+
+    pthread_mutex_lock(&room->lock);
+
+    if (!room->has_ghost) {
+        pthread_mutex_unlock(&room->lock);
+        return C_ERR_NOT_FOUND;
+    }
+
+    room->has_ghost = false;
+
+    /* record the final exit while the room is still locked. */
+    record_event(rec, REC_EXIT, room_index, 0);
+
+    pthread_mutex_unlock(&room->lock);
+
+    return C_OK;
+}

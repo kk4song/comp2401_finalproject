@@ -139,3 +139,55 @@ int ghost_move(struct Building* building, struct Ghost* ghost)
 
     return C_OK;
 }
+
+int ghost_turn(struct Building* building, struct Ghost* ghost)
+{
+    if (building == NULL || ghost == NULL ||
+        ghost->current_room == NULL) {
+        return C_ERR_BAD_ARG;
+    }
+
+    // G5: check whether the ghost has run out of turns.
+    if (ghost->turns_remaining <= 0) {
+        int room_index = ghost->current_room - building->rooms;
+
+        int result = room_ghost_exit(
+            ghost->current_room, &ghost->rec, room_index);
+
+        if (result != C_OK) {
+            return result;
+        }
+
+        ghost->current_room = NULL;
+        return C_OK;
+    }
+
+    // reduce the ghost's remaining turn budget.
+    ghost->turns_remaining--;
+
+    // decide whether to haunt.
+    if (tools_rand_int(0, 2) == 0) {
+        int result = ghost_haunt(building, ghost);
+
+        if (result != C_OK) {
+            return result;
+        }
+    }
+
+    // decide whether to move.
+    if (tools_rand_int(0, 2) == 0) {
+        int result = ghost_move(building, ghost);
+
+        // Staying in the room because hunters are present is okay.
+        if (result != C_OK &&
+            result != C_ERR_CONFLICT &&
+            result != C_ERR_NOT_FOUND) {
+            return result;
+        }
+    }
+
+    // G6: finish every turn that does not exit.
+    record_end_turn(&ghost->rec);
+
+    return C_OK;
+}
