@@ -60,6 +60,23 @@ if (result != C_OK) {
 printf("Room evidence: %u\n",
        ghost.current_room->evidence);
     
+// Test ghost movement
+struct Room* old_room = ghost.current_room;
+
+printf("\n--- Testing Ghost Movement ---\n");
+printf("Room before moving: %s\n", old_room->name);
+
+result = ghost_move(&building, &ghost);
+
+if (result == C_OK) {
+    printf("Room after moving: %s\n", ghost.current_room->name);
+    printf("Old room has ghost: %s\n",
+           old_room->has_ghost ? "yes" : "no");
+    printf("New room has ghost: %s\n",
+           ghost.current_room->has_ghost ? "yes" : "no");
+} else {
+    printf("Ghost movement failed: %s\n", c_strerror(result));
+}
 
     // close the recording
     recorder_close(&ghost.rec);

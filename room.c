@@ -13,7 +13,13 @@ int room_ghost_leave(struct Room* room, struct Recorder* rec, int room_index)
     pthread_mutex_lock(&room->lock);
 
     /* G4: the ghost cannot leave if hunters are in this room. */
-    if (room->hunter_count > 0) {
+    if (!room -> has_ghost) {
+        pthread_mutex_unlock(&room->lock);
+        return C_ERR_NOT_FOUND;
+    }
+
+    /* G4: the ghost cannot leave if hunters are in this room. */
+    if (room -> hunter_count > 0) {
         pthread_mutex_unlock(&room->lock);
         return C_ERR_CONFLICT;
     }
@@ -38,7 +44,12 @@ int room_ghost_enter(struct Room* room, struct Recorder* rec, int room_index)
 
     pthread_mutex_lock(&room->lock);
 
-    room->has_ghost = true;
+    if (room -> has_ghost) {
+        pthread_mutex_unlock(&room->lock);
+        return C_ERR_CONFLICT;  
+    }
+
+    room -> has_ghost = true;
 
     /* record the arrival while the room is still locked. */
     record_event(rec, REC_ENTER, room_index, 0);

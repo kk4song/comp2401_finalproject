@@ -82,3 +82,60 @@ int ghost_haunt(struct Building* building, struct Ghost* ghost)
 
     return C_OK;
 }
+
+/*
+* Move the ghost to a randomly selected connected room.
+*/
+
+int ghost_move(struct Building* building, struct Ghost* ghost)
+{
+    if (building == NULL || ghost == NULL ||
+        building -> rooms == NULL || ghost -> current_room == NULL) {
+            return C_ERR_BAD_ARG;
+    }
+
+    struct Room* old_room = ghost -> current_room;
+
+    /* The ghost cannot move if the room has no connections. */
+    if (old_room -> connection_count == 0)
+    {
+        return C_ERR_NOT_FOUND;
+    }
+
+    /* choose a random connected room.*/
+    int choice = tools_rand_int(0, old_room -> connection_count);
+    struct Room* new_room = old_room -> connections[choice];
+
+    /*make sure the destination is a diff, valid room*/
+    if (new_room == NULL || new_room == old_room)
+    {
+        return C_ERR_CONFLICT;
+    }
+
+    /* find the old room's index for the recording */
+    int old_index = (int)(old_room - building -> rooms);
+
+    /* leave the old room. this also checks for hunters*/
+    int result = room_ghost_leave(old_room, &ghost -> rec, old_index);
+
+    if (result != C_OK)
+    {
+        return result;
+    }
+
+    /* find the destination room's index */
+    int new_index = (int)(new_room - building -> rooms);
+
+    /* enter the new room */
+    result = room_ghost_enter(new_room, &ghost -> rec, new_index);
+
+    if (result != C_OK)
+    {
+        return result;
+    }
+
+    /* update the ghost's current room */
+    ghost -> current_room = new_room;
+
+    return C_OK;
+}

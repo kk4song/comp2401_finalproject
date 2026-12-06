@@ -68,7 +68,7 @@ void building_print(const struct Building* building);
 void building_cleanup(struct Building* building);
 int ghost_place(struct Building* building, struct Ghost* ghost);
 int ghost_haunt(struct Building* building, struct Ghost* ghost);
-
+int ghost_move(struct Building*, struct Ghost*);
 int room_ghost_leave(struct Room* room, struct Recorder* rec, int room_index);
 int room_ghost_enter(struct Room* room, struct Recorder* rec, int room_index);
 
