@@ -83,3 +83,49 @@ int room_ghost_exit(struct Room* room, struct Recorder* rec, int room_index)
 
     return C_OK;
 }
+
+/*
+ * Remove a hunter from its current room.
+ */
+int room_hunter_leave(struct Room* room, struct Recorder* rec, int room_index)
+{
+    if (room == NULL || rec == NULL) {
+        return C_ERR_BAD_ARG;
+    }
+
+    pthread_mutex_lock(&room->lock);
+
+    if (room->hunter_count <= 0) {
+        pthread_mutex_unlock(&room->lock);
+        return C_ERR_NOT_FOUND;
+    }
+
+    room->hunter_count--;
+
+    record_event(rec, REC_LEAVE, room_index, 0);
+
+    pthread_mutex_unlock(&room->lock);
+
+    return C_OK;
+}
+
+/*
+ * Place a hunter in a new room.
+ */
+int room_hunter_enter(struct Room* room, struct Recorder* rec,
+                      int room_index, int followed_trail)
+{
+    if (room == NULL || rec == NULL) {
+        return C_ERR_BAD_ARG;
+    }
+
+    pthread_mutex_lock(&room->lock);
+
+    room->hunter_count++;
+
+    record_event(rec, REC_ENTER, room_index, followed_trail);
+
+    pthread_mutex_unlock(&room->lock);
+
+    return C_OK;
+}

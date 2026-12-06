@@ -66,6 +66,19 @@ int building_load(struct Building* building, const char* path)
     // store the device counts
     memcpy(building -> devices, header.devices, sizeof(building -> devices));
 
+    // start with an empty case board
+    building -> case_board = EV_NONE;
+
+    // initialize the shared case-board mutex
+    if (pthread_mutex_init(&building -> board_lock, NULL) != 0) {
+        free(building -> rooms);
+        building -> rooms = NULL;
+        building -> room_count = 0;
+        building -> entry_room = NULL;
+        fclose(file);
+        return C_ERR_IO;
+    }
+
     // temporarily store connection bitmasks
     uint32_t connection_masks[BLDG_MAX_ROOMS] = {0};
 
@@ -78,6 +91,9 @@ int building_load(struct Building* building, const char* path)
             for (int j = 0; j< i; j++) {
                 pthread_mutex_destroy(&building -> rooms[j].lock);
             }
+
+            // destroy the case-board mutex
+            pthread_mutex_destroy(&building -> board_lock);
 
             free(building -> rooms);
             building -> rooms = NULL;
@@ -95,10 +111,19 @@ int building_load(struct Building* building, const char* path)
 
         // read one room record
         if (fread(&record, sizeof(struct RoomRecord), 1, file) != 1) {
-            free(building -> rooms);
-            building -> rooms = NULL;
-            building -> room_count = 0;
-            building -> entry_room = NULL;
+
+            // destroy all initialized room mutexes
+            for (int j = 0; j < building->room_count; j++) {
+                pthread_mutex_destroy(&building->rooms[j].lock);
+            }
+
+            // destroy the case-board mutex
+            pthread_mutex_destroy(&building->board_lock);
+
+            free(building->rooms);
+            building->rooms = NULL;
+            building->room_count = 0;
+            building->entry_room = NULL;
 
             fclose(file);
             return C_ERR_BAD_INPUT;
@@ -170,6 +195,9 @@ void building_cleanup(struct Building* building)
     for (int i = 0; i < building -> room_count; i++) {
         pthread_mutex_destroy(&building -> rooms[i].lock);
     }
+
+    // destroy the case-board mutex
+    pthread_mutex_destroy(&building -> board_lock);
 
     // free dynamically allocated room array
     free(building -> rooms);

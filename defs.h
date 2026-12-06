@@ -42,7 +42,7 @@ struct Room {
     int hunter_count;
     EvidenceByte evidence;
 
-    // protects this room's shared sinulation data
+    // protects this room's shared simulation data
     pthread_mutex_t lock;
 };
 
@@ -54,10 +54,25 @@ struct Ghost {
     struct Recorder rec;
 };
 
+// one node in a hunter's trail stack
+struct TrailNode {
+    struct Room* room;
+    struct TrailNode* next;
+};
+
 struct Hunter {
     struct Room* current_room;
     int turns_remaining;
     struct Recorder rec;
+
+    // linked-list stack of rooms visited
+    struct TrailNode* trail;
+
+    // device currently held; EV_NONE means no device
+    enum EvidenceType held_device;
+
+    // evidence this hunter has discovered but not yet reported
+    EvidenceByte found_evidence;
 };
 
 // represent the entire building
@@ -67,6 +82,12 @@ struct Building {
     struct Room* entry_room;
 
     uint8_t devices[5]; // available devices in the building
+
+    // evidence reported by hunters to the case board
+    EvidenceByte case_board;
+
+    // protects shared case-board evidence
+    pthread_mutex_t board_lock;
 };
 
 int  building_load(struct Building* building, const char* path);
@@ -78,6 +99,8 @@ int ghost_move(struct Building*, struct Ghost*);
 int ghost_turn(struct Building* building, struct Ghost* ghost);
 int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id);
 int hunter_turn(struct Building* building, struct Hunter* hunter);
+int room_hunter_leave(struct Room* room, struct Recorder* rec, int room_index);
+int room_hunter_enter(struct Room* room, struct Recorder* rec, int room_index, int followed_trail);
 int room_ghost_leave(struct Room* room, struct Recorder* rec, int room_index);
 int room_ghost_enter(struct Room* room, struct Recorder* rec, int room_index);
 int room_ghost_exit(struct Room* room, struct Recorder* rec, int room_index);

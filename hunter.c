@@ -1,4 +1,6 @@
 #include "defs.h"
+#include <stdio.h>
+#include <stdlib.h>
 
 int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id)
 {
@@ -12,6 +14,13 @@ int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id
 
     // give the hunter 200 turns.
     hunter->turns_remaining = 200;
+
+    // start with an empty trail
+    hunter -> trail = NULL;
+
+    // start without a device or discovered evidence
+    hunter -> held_device = EV_NONE;
+    hunter -> found_evidence = EV_NONE;
 
     // open this hunter's individual recording file.
     int result = recorder_open(&hunter->rec, ENTITY_HUNTER, hunter_id);
@@ -57,6 +66,13 @@ int hunter_turn(struct Building* building, struct Hunter* hunter)
 
         pthread_mutex_unlock(&hunter->current_room->lock);
 
+        // free any remaining trail nodes.
+        while (hunter->trail != NULL) {
+            struct TrailNode* old_node = hunter->trail;
+            hunter->trail = old_node->next;
+            free(old_node);
+        }
+
         // mark the hunter as having left.
         hunter->current_room = NULL;
 
@@ -66,6 +82,60 @@ int hunter_turn(struct Building* building, struct Hunter* hunter)
     // use one turn.
     hunter->turns_remaining--;
 
+    // only move if the current room has connected rooms.
+    if (hunter->current_room->connection_count > 0) {
+
+        // choose a random connected room.
+        int next_index = tools_rand_int(
+            0, hunter->current_room->connection_count);
+
+        struct Room* next_room =
+            hunter->current_room->connections[next_index];
+
+        // remember the room we are leaving.
+        struct TrailNode* node = malloc(sizeof(struct TrailNode));
+
+        if (node == NULL) {
+            return C_ERR_ALLOC;
+        }
+
+        node->room = hunter->current_room;
+        node->next = hunter->trail;
+        hunter->trail = node;
+
+        // record leaving the current room.
+        int old_index = hunter->current_room - building->rooms;
+
+        int result = room_hunter_leave(
+            hunter->current_room, &hunter->rec, old_index);
+
+        if (result != C_OK) {
+            hunter->trail = node->next;
+            free(node);
+            return result;
+        }
+
+        // record entering the new room.
+        int new_index = next_room - building->rooms;
+
+        result = room_hunter_enter(
+            next_room, &hunter->rec, new_index, 0);
+
+        if (result != C_OK) {
+            return result;
+        }
+
+        hunter->current_room = next_room;
+
+        // H4: reaching the entry clears the trail.
+        if (hunter->current_room == building->entry_room) {
+            while (hunter->trail != NULL) {
+                struct TrailNode* old_node = hunter->trail;
+                hunter->trail = old_node->next;
+                free(old_node);
+            }
+        }
+    }
     // record the end of this turn.
     record_end_turn(&hunter->rec);
 
