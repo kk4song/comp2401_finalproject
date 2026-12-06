@@ -12,6 +12,8 @@ int ghost_place(struct Building* building, struct Ghost* ghost)
             return C_ERR_BAD_ARG;
     }
 
+    ghost -> building = building;
+
     // choose random starting room (not entry)
     int entry_index = building -> entry_room - building -> rooms;
 
@@ -71,6 +73,7 @@ int ghost_haunt(struct Building* building, struct Ghost* ghost)
     int choice = tools_rand_int(0, count);
     enum EvidenceType evidence = evidence_options[choice];
 
+    pthread_mutex_lock(&ghost->current_room->lock);
     // add evidence to the current room
     ghost->current_room->evidence |= evidence;
 
@@ -79,6 +82,8 @@ int ghost_haunt(struct Building* building, struct Ghost* ghost)
 
     // record the haunting
     record_event(&ghost->rec, REC_HAUNT, room_index, evidence);
+
+    pthread_mutex_unlock(&ghost->current_room->lock);
 
     return C_OK;
 }

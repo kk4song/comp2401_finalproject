@@ -5,6 +5,7 @@
 #include "tools.h"
 #include <stdint.h> // including explicitly**
 #include <pthread.h>
+#include <semaphore.h>
 
 /*
     Your definitions, structures and function declarations go in this file.
@@ -46,8 +47,13 @@ struct Room {
     pthread_mutex_t lock;
 };
 
+// forward declaration
+struct Building;
+
 // adding struct ghost
 struct Ghost {
+    struct Building* building;
+
     enum GhostType type;
     struct Room* current_room;
     int turns_remaining;
@@ -61,6 +67,9 @@ struct TrailNode {
 };
 
 struct Hunter {
+    struct Building* building;
+    struct Ghost* ghost;
+
     struct Room* current_room;
     int turns_remaining;
     struct Recorder rec;
@@ -92,6 +101,8 @@ struct Building {
 
     // protects shared case-board evidence and evidence inventory
     pthread_mutex_t board_lock;
+
+    sem_t device_sems[EVIDENCE_TYPE_COUNT]; // semaphores for each device type
 };
 
 int  building_load(struct Building* building, const char* path);

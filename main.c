@@ -1,10 +1,45 @@
 #include <stdio.h>
-
 #include "defs.h"
-
 #include <stdlib.h>
-
 #include <stdint.h>
+#include <pthread.h>
+#include <string.h>
+
+// thread function for the ghost.
+void* ghost_thread(void* arg)
+{
+    struct Ghost* ghost = (struct Ghost*)arg;
+
+    while (ghost->current_room != NULL) {
+        int result = ghost_turn(ghost->building, ghost);
+
+        if (result != C_OK) {
+            return (void*)(intptr_t)result;
+        }
+    }
+
+    return NULL;
+}
+
+// thread function for a hunter.
+void* hunter_thread(void* arg)
+{
+    struct Hunter* hunter = (struct Hunter*)arg;
+
+    while (hunter->current_room != NULL) {
+        int result = hunter_turn(
+            hunter->building,
+            hunter,
+            hunter->ghost
+        );
+
+        if (result != C_OK) {
+            return (void*)(intptr_t)result;
+        }
+    }
+
+    return NULL;
+}
 
 /* A starting point: change this file however you like. */
 int main(int argc, char* argv[])
@@ -94,6 +129,11 @@ int main(int argc, char* argv[])
 
     result = ghost_place(&building, &ghost);
 
+    // give each hunter access to the ghost
+    for (int i = 0; i < hunter_count; i++) {
+        hunters[i].ghost = &ghost;
+    }
+
     if (result != C_OK) {
         printf("Failed to place ghost: %s\n", c_strerror(result));
         building_cleanup(&building);
@@ -111,39 +151,108 @@ int main(int argc, char* argv[])
            ghost.current_room->has_ghost ? "yes" : "no");
 
     // run rounds until the ghost and all hunters have exited.
-    int hunters_remaining = hunter_count;
 
-    while (ghost.current_room != NULL || hunters_remaining > 0) {
+    if (config.threaded) {
 
-        // ghost takes its turn first.
-        if (ghost.current_room != NULL) {
-            result = ghost_turn(&building, &ghost);
+        // allocate one thread ID for each hunter.
+        pthread_t* hunter_threads = NULL;
 
-            if (result != C_OK) {
-                printf("Ghost turn failed: %s\n", c_strerror(result));
-                return 1;
+        if (hunter_count > 0) {
+            hunter_threads = malloc(hunter_count * sizeof(pthread_t));
+        }
+
+        if (hunter_count > 0 && hunter_threads == NULL) {
+            result = C_ERR_ALLOC;
+        } else {
+            pthread_t ghost_thread_id;
+            int ghost_started = 0;
+            int hunters_started = 0;
+
+            // start the ghost thread.
+            if (pthread_create(&ghost_thread_id, NULL,
+                            ghost_thread, &ghost) != 0) {
+                result = C_ERR_IO;
+            } else {
+                ghost_started = 1;
+            }
+
+            // start one thread for each hunter.
+            for (int i = 0; result == C_OK && i < hunter_count; i++) {
+                if (pthread_create(&hunter_threads[i], NULL,
+                                hunter_thread, &hunters[i]) != 0) {
+                    result = C_ERR_IO;
+                    break;
+                }
+
+                hunters_started++;
+            }
+
+            // wait for the ghost thread.
+            if (ghost_started) {
+                void* thread_result = NULL;
+
+                if (pthread_join(ghost_thread_id, &thread_result) != 0) {
+                    result = C_ERR_IO;
+                } else if (thread_result != NULL && result == C_OK) {
+                    result = (int)(intptr_t)thread_result;
+                }
+            }
+
+            // wait for every hunter thread that was successfully started.
+            for (int i = 0; i < hunters_started; i++) {
+                void* thread_result = NULL;
+
+                if (pthread_join(hunter_threads[i], &thread_result) != 0) {
+                    result = C_ERR_IO;
+                } else if (thread_result != NULL && result == C_OK) {
+                    result = (int)(intptr_t)thread_result;
+                }
             }
         }
 
-        // each hunter takes a turn in crew order.
-        for (int i = 0; i < hunter_count; i++) {
+        free(hunter_threads);
 
-            if (hunters[i].current_room != NULL) {
-                result = hunter_turn(&building, &hunters[i], &ghost);
+    } else {
+
+        // original sequential simulation.
+        int hunters_remaining = hunter_count;
+
+        while (ghost.current_room != NULL || hunters_remaining > 0) {
+
+            if (ghost.current_room != NULL) {
+                result = ghost_turn(&building, &ghost);
 
                 if (result != C_OK) {
-                    printf("Hunter %d turn failed: %s\n",
-                        i, c_strerror(result));
-                    return 1;
+                    break;
                 }
+            }
 
-                // count hunters when they exit.
-                if (hunters[i].current_room == NULL) {
-                    hunters_remaining--;
+            for (int i = 0; i < hunter_count; i++) {
+
+                if (hunters[i].current_room != NULL) {
+                    result = hunter_turn(&building, &hunters[i], &ghost);
+
+                    if (result != C_OK) {
+                        break;
+                    }
+
+                    if (hunters[i].current_room == NULL) {
+                        hunters_remaining--;
+                    }
                 }
+            }
+
+            if (result != C_OK) {
+                break;
             }
         }
     }
+
+    // report any simulation error.
+    if (result != C_OK) {
+        printf("Simulation failed: %s\n", c_strerror(result));
+    }
+
 
     // close ghost's recording
     recorder_close(&ghost.rec);
@@ -159,7 +268,7 @@ int main(int argc, char* argv[])
     // clean up allocated memory
     building_cleanup(&building);
     
-    return 0;
+    return result == C_OK ? 0 : 1;
 
     //clean up allocated memory
     // TODO: load the building, then the crew, then place the ghost.

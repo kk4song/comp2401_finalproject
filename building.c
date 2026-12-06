@@ -66,11 +66,35 @@ int building_load(struct Building* building, const char* path)
     // store the device counts
     memcpy(building -> devices, header.devices, sizeof(building -> devices));
 
+    // initialize one counting semaphore for each device type.
+    for (int i = 0; i < EVIDENCE_TYPE_COUNT; i++) {
+        if (sem_init(&building->device_sems[i], 0,
+                    building->devices[i]) != 0) {
+
+            // destroy any semaphores already initialized.
+            for (int j = 0; j < i; j++) {
+                sem_destroy(&building->device_sems[j]);
+            }
+
+            free(building->rooms);
+            building->rooms = NULL;
+            building->room_count = 0;
+            building->entry_room = NULL;
+
+            fclose(file);
+            return C_ERR_IO;
+        }
+    }
+
     // start with an empty case board
     building -> case_board = EV_NONE;
 
     // initialize the shared case-board mutex
     if (pthread_mutex_init(&building -> board_lock, NULL) != 0) {
+        for (int i = 0; i < EVIDENCE_TYPE_COUNT; i++) {
+            sem_destroy(&building->device_sems[i]);
+        }
+
         free(building -> rooms);
         building -> rooms = NULL;
         building -> room_count = 0;
@@ -88,8 +112,13 @@ int building_load(struct Building* building, const char* path)
         if (pthread_mutex_init(&building -> rooms[i].lock, NULL) != 0) {
 
             // destroy any mutexes that were already initialized
-            for (int j = 0; j< i; j++) {
+            for (int j = 0; j < i; j++) {
                 pthread_mutex_destroy(&building -> rooms[j].lock);
+            }
+
+            // destroy all device semaphores
+            for (int j = 0; j < EVIDENCE_TYPE_COUNT; j++) {
+                sem_destroy(&building->device_sems[j]);
             }
 
             // destroy the case-board mutex
@@ -115,6 +144,11 @@ int building_load(struct Building* building, const char* path)
             // destroy all initialized room mutexes
             for (int j = 0; j < building->room_count; j++) {
                 pthread_mutex_destroy(&building->rooms[j].lock);
+            }
+
+            // destroy all device semaphores
+            for (int j = 0; j < EVIDENCE_TYPE_COUNT; j++) {
+                sem_destroy(&building->device_sems[j]);
             }
 
             // destroy the case-board mutex
@@ -198,6 +232,11 @@ void building_cleanup(struct Building* building)
 
     // destroy the case-board mutex
     pthread_mutex_destroy(&building -> board_lock);
+
+    // destroy each device semaphore
+    for (int i = 0; i < EVIDENCE_TYPE_COUNT; i++) {
+        sem_destroy(&building->device_sems[i]);
+    }
 
     // free dynamically allocated room array
     free(building -> rooms);

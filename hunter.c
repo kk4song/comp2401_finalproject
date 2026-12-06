@@ -1,6 +1,7 @@
 #include "defs.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <errno.h>
 
 /*
  * Check out a randomly selected available device while at the van.
@@ -12,51 +13,32 @@ static int hunter_get_device(struct Building* building,
         return C_ERR_BAD_ARG;
     }
 
-    pthread_mutex_lock(&building->board_lock);
-
-    // count how many device types are available.
-    int available_count = 0;
-
+    // try each device type until one is available.
     for (int i = 0; i < EVIDENCE_TYPE_COUNT; i++) {
-        if (building->devices[i] > 0) {
-            available_count++;
+
+        if (sem_trywait(&building->device_sems[i]) == 0) {
+
+            enum EvidenceType device = evidence_from_index(i);
+
+            hunter->held_device = device;
+
+            int room_index =
+                hunter->current_room - building->rooms;
+
+            // record checkout immediately after acquiring the device.
+            record_event(&hunter->rec, REC_CHECKOUT,
+                         room_index, device);
+
+            return C_OK;
+        }
+
+        // no device of this type is available; try the next type.
+        if (errno != EAGAIN) {
+            return C_ERR_IO;
         }
     }
 
-    // no devices are available.
-    if (available_count == 0) {
-        pthread_mutex_unlock(&building->board_lock);
-        return C_ERR_NOT_FOUND;
-    }
-
-    // choose one of the available device types.
-    int choice = tools_rand_int(0, available_count);
-
-    for (int i = 0; i < EVIDENCE_TYPE_COUNT; i++) {
-        if (building->devices[i] > 0) {
-
-            if (choice == 0) {
-
-                enum EvidenceType device = evidence_from_index(i);
-
-                building->devices[i]--;
-                hunter->held_device = device;
-
-                int room_index =
-                    hunter->current_room - building->rooms;
-
-                record_event(&hunter->rec, REC_CHECKOUT,
-                             room_index, device);
-
-                pthread_mutex_unlock(&building->board_lock);
-                return C_OK;
-            }
-
-            choice--;
-        }
-    }
-
-    pthread_mutex_unlock(&building->board_lock);
+    // no devices are currently available.
     return C_ERR_NOT_FOUND;
 }
 
@@ -71,28 +53,25 @@ static int hunter_return_device(struct Building* building,
         return C_ERR_BAD_ARG;
     }
 
-    pthread_mutex_lock(&building->board_lock);
-
     int device_index = evidence_index(hunter->held_device);
 
     if (device_index < 0) {
-        pthread_mutex_unlock(&building->board_lock);
         return C_ERR_BAD_ARG;
     }
 
     int room_index = hunter->current_room - building->rooms;
 
-    // record the return immediately before giving the device back.
+    // record the return immediately before making the device available.
     record_event(&hunter->rec, REC_RETURN, room_index,
                  hunter->held_device);
 
-    // restore the device to the available inventory.
-    building->devices[device_index]++;
+    // make the device available to another hunter.
+    if (sem_post(&building->device_sems[device_index]) != 0) {
+        return C_ERR_IO;
+    }
 
     // the hunter no longer holds a device.
     hunter->held_device = EV_NONE;
-
-    pthread_mutex_unlock(&building->board_lock);
 
     return C_OK;
 }
@@ -172,6 +151,8 @@ int hunter_place(struct Building* building, struct Hunter* hunter, int hunter_id
         return C_ERR_BAD_ARG;
     }
 
+    hunter->building = building;
+
     // start the hunter at the entry room.
     hunter->current_room = building->entry_room;
 
@@ -217,9 +198,14 @@ int hunter_turn(struct Building* building, struct Hunter* hunter, struct Ghost* 
         return C_ERR_BAD_ARG;
     }
 
-        // H5: fear increases if the ghost is in the same room.
-    if (ghost != NULL &&
-        ghost->current_room == hunter->current_room) {
+    // H5: fear increases if the ghost is in the same room.
+    pthread_mutex_lock(&hunter->current_room->lock);
+
+    bool ghost_here = hunter -> current_room -> has_ghost;
+
+    pthread_mutex_unlock(&hunter->current_room->lock);
+
+    if (ghost_here) {
         hunter->fear++;
     }
 
