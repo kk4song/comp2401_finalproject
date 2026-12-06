@@ -16,6 +16,14 @@ int main(int argc, char* argv[])
 
     // load the building
     struct Building building;
+    int result;
+
+    result = building_load(&building, argv[1]);
+
+    if (result != C_OK) {
+        printf("Failed to load building: %s\n", c_strerror(result));
+        return 1;
+    }
 
     // open the crew file
     FILE* crew_file = fopen(config.crew, "r");
@@ -30,14 +38,14 @@ int main(int argc, char* argv[])
     long crew_size = ftell(crew_file);
     rewind(crew_file);
 
-    //each hunter record is 32 bytes
-    if (crew_size < 0 || crew_size % 32 != 0) {
+    //each hunter record is 24 bytes
+    if (crew_size < 0 || crew_size % 24 != 0) {
         printf("Invalid crew file size.\n");
         fclose(crew_file);
         return 1;
     }
 
-    int hunter_count = (crew_size / 32);
+    int hunter_count = (crew_size / 24);
 
     printf("Number of hunters: %d\n", hunter_count);
 
@@ -54,12 +62,27 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    int result = building_load(&building, argv[1]);
+    // Place every hunter at the entry room.
+    for (int i = 0; i < hunter_count; i++) {
+        result = hunter_place(&building, &hunters[i], i);
 
-    if (result != C_OK) {
-        printf("Failed to load building: %s\n", c_strerror(result));
-        return 1;
+        if (result != C_OK) {
+            printf("Failed to place hunter %d: %s\n",
+                i, c_strerror(result));
+
+            // Close recordings already opened.
+            for (int j = 0; j < i; j++) {
+                recorder_close(&hunters[j].rec);
+            }
+
+            free(hunters);
+            building_cleanup(&building);
+            return 1;
+        }
     }
+
+    printf("Placed %d hunters at the entry room.\n", hunter_count);
+
 
     //print the building
     building_print(&building);
@@ -85,20 +108,51 @@ int main(int argc, char* argv[])
     printf("Room has ghost: %s\n",
            ghost.current_room->has_ghost ? "yes" : "no");
 
-    // run the ghost's turns until it exists
-    while (ghost.current_room != NULL) {
-        result = ghost_turn(&building, &ghost);
+    // run rounds until the ghost and all hunters have exited.
+    int hunters_remaining = hunter_count;
 
-        if (result != C_OK) {
-            printf("Ghost turn failed: %s\n,", c_strerror(result));
-            recorder_close(&ghost.rec);
-            building_cleanup(&building);
-            return 1;
+    while (ghost.current_room != NULL || hunters_remaining > 0) {
+
+        // ghost takes its turn first.
+        if (ghost.current_room != NULL) {
+            result = ghost_turn(&building, &ghost);
+
+            if (result != C_OK) {
+                printf("Ghost turn failed: %s\n", c_strerror(result));
+                return 1;
+            }
+        }
+
+        // each hunter takes a turn in crew order.
+        for (int i = 0; i < hunter_count; i++) {
+
+            if (hunters[i].current_room != NULL) {
+                result = hunter_turn(&building, &hunters[i]);
+
+                if (result != C_OK) {
+                    printf("Hunter %d turn failed: %s\n",
+                        i, c_strerror(result));
+                    return 1;
+                }
+
+                // count hunters when they exit.
+                if (hunters[i].current_room == NULL) {
+                    hunters_remaining--;
+                }
+            }
         }
     }
 
     // close ghost's recording
     recorder_close(&ghost.rec);
+
+    // close each hunter's recording
+    for (int i = 0; i < hunter_count; i++) {
+        recorder_close(&hunters[i].rec);
+    }
+
+    // free the hunters array
+    free(hunters);
 
     // clean up allocated memory
     building_cleanup(&building);

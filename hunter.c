@@ -42,7 +42,31 @@ int hunter_turn(struct Building* building, struct Hunter* hunter)
         return C_ERR_BAD_ARG;
     }
 
-    // record the end of this hunter's turn.
+    // check whether the hunter has run out of turns.
+    if (hunter->turns_remaining <= 0) {
+
+        int room_index = hunter->current_room - building->rooms;
+
+        // remove the hunter from the room.
+        pthread_mutex_lock(&hunter->current_room->lock);
+
+        hunter->current_room->hunter_count--;
+
+        // record the hunter's exit at dawn.
+        record_event(&hunter->rec, REC_EXIT, room_index, EXIT_DAWN);
+
+        pthread_mutex_unlock(&hunter->current_room->lock);
+
+        // mark the hunter as having left.
+        hunter->current_room = NULL;
+
+        return C_OK;
+    }
+
+    // use one turn.
+    hunter->turns_remaining--;
+
+    // record the end of this turn.
     record_end_turn(&hunter->rec);
 
     return C_OK;
